@@ -1,8 +1,14 @@
-// Clase ORIGINAL — tal como fue entregada en la prueba
+// Clase ORIGINAL — tal como fue entregada en la prueba (PDF)
+//
+// BUG INTENCIONAL DEL ENUNCIADO: "LuisDefensa" no tiene guion separador.
+// Al hacer split("-"), devuelve un array de 1 elemento y p[1] lanza
+// ArrayIndexOutOfBoundsException tras imprimir los dos primeros titulares.
+// El refactor debe corregir este bug al eliminar el parsing de Strings.
+//
 // Anti-patterns presentes:
 //   - Todo en main: lógica de presentación + datos juntos
 //   - Estado como variables locales sin encapsulamiento
-//   - Parsing manual de String como sustituto de tipos
+//   - Parsing manual de String como sustituto de tipos (propenso a errores)
 //   - Ausencia total de separación de responsabilidades
 
 import java.util.*;
@@ -12,7 +18,7 @@ public class Equipo {
         String nombre = "Equipo A";
         String estadio = "Estadio Central";
         int titulos = 5;
-        String[] titulares = {"Juan-Delantero", "Pedro-Portero", "Luis-Defensa"};
+        String[] titulares = {"Juan-Delantero", "Pedro-Portero", "LuisDefensa"};
         String[] suplentes = {"Mario-Mediocampo", "Ana-Delantero"};
 
         // Reporte básico
