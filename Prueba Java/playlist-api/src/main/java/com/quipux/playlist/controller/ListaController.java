@@ -14,7 +14,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/lists")
-@CrossOrigin(origins = "*")
 public class ListaController {
 
     private final ListaService listaService;
