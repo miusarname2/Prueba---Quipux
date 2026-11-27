@@ -5,15 +5,18 @@ import com.quipux.playlist.repository.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.Set;
 
 /**
- * Inicializador de datos para cargar usuarios por defecto al arrancar la aplicación.
+ * Inicializador de datos para cargar usuarios de prueba únicamente en perfiles dev/test.
+ * No imprime credenciales en texto plano en los logs.
  */
 @Component
+@Profile({"dev", "test"})
 public class DataInitializer implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
@@ -37,7 +40,7 @@ public class DataInitializer implements CommandLineRunner {
                     .roles(Set.of("USER", "ADMIN"))
                     .build();
             usuarioRepository.save(admin);
-            log.info("Usuario 'admin' creado con contraseña 'admin123'");
+            log.info("Usuario de prueba 'admin' inicializado (perfil dev/test)");
         }
 
         if (!usuarioRepository.existsByUsername("user")) {
@@ -48,19 +51,9 @@ public class DataInitializer implements CommandLineRunner {
                     .roles(Set.of("USER"))
                     .build();
             usuarioRepository.save(user);
-            log.info("Usuario 'user' creado con contraseña 'user123'");
+            log.info("Usuario de prueba 'user' inicializado (perfil dev/test)");
         }
 
-        log.info("=================================================");
-        log.info("  Playlist API iniciada correctamente");
-        log.info("  Puerto: 8080");
-        log.info("  H2 Console: http://localhost:8080/h2-console");
-        log.info("  JDBC URL: jdbc:h2:mem:playlistdb");
-        log.info("  Usuario H2: sa / (sin contraseña)");
-        log.info("=================================================");
-        log.info("  Credenciales de prueba:");
-        log.info("  Admin: admin / admin123");
-        log.info("  User:  user / user123");
-        log.info("=================================================");
+        log.info("Playlist API iniciada en puerto 8080 (perfil dev/test activo)");
     }
 }
