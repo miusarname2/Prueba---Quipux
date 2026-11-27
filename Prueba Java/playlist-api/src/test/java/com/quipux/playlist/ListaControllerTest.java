@@ -3,10 +3,12 @@ package com.quipux.playlist;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.quipux.playlist.dto.CancionDTO;
 import com.quipux.playlist.dto.ListaDTO;
+import com.quipux.playlist.exception.ListaAlreadyExistsException;
 import com.quipux.playlist.exception.ListaNotFoundException;
 import com.quipux.playlist.service.ListaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -65,16 +67,21 @@ class ListaControllerTest {
                 .build();
     }
 
+    // ==================== POST /lists ====================
+
     @Test
     @WithMockUser
-    @DisplayName("POST /lists: debe retornar 201 cuando la lista es creada")
-    void postLista_conDatosValidos_debeRetornar201() throws Exception {
+    @DisplayName("POST /lists: debe retornar 201 con header Location cuando la lista es creada")
+    void postLista_conDatosValidos_debeRetornar201ConLocation() throws Exception {
         when(listaService.crearLista(any(ListaDTO.class))).thenReturn(listaDTO);
 
         mockMvc.perform(post("/lists")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(listaDTO)))
                 .andExpect(status().isCreated())
+                .andExpect(header().exists("Location"))
+                .andExpect(header().string("Location",
+                        org.hamcrest.Matchers.containsString("/lists/Mi%20Lista%20Rock")))
                 .andExpect(jsonPath("$.nombre").value("Mi Lista Rock"))
                 .andExpect(jsonPath("$.descripcion").value("Clásicos del rock"))
                 .andExpect(jsonPath("$.canciones[0].titulo").value("Stairway to Heaven"));
@@ -97,6 +104,20 @@ class ListaControllerTest {
     }
 
     @Test
+    @WithMockUser
+    @DisplayName("POST /lists: debe retornar 400 cuando el nombre ya existe")
+    void postLista_conNombreDuplicado_debeRetornar400() throws Exception {
+        when(listaService.crearLista(any(ListaDTO.class)))
+                .thenThrow(new ListaAlreadyExistsException("Mi Lista Rock"));
+
+        mockMvc.perform(post("/lists")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(listaDTO)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
     @DisplayName("POST /lists: debe retornar 401 sin autenticación")
     void postLista_sinAutenticacion_debeRetornar401() throws Exception {
         mockMvc.perform(post("/lists")
@@ -104,6 +125,8 @@ class ListaControllerTest {
                 .content(objectMapper.writeValueAsString(listaDTO)))
                 .andExpect(status().isUnauthorized());
     }
+
+    // ==================== GET /lists ====================
 
     @Test
     @WithMockUser
@@ -124,11 +147,24 @@ class ListaControllerTest {
     }
 
     @Test
+    @WithMockUser
+    @DisplayName("GET /lists: debe retornar lista vacía si no hay listas")
+    void getListas_sinListas_debeRetornarListaVacia() throws Exception {
+        when(listaService.obtenerTodasLasListas()).thenReturn(Collections.emptyList());
+
+        mockMvc.perform(get("/lists"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     @DisplayName("GET /lists: debe retornar 401 sin autenticación")
     void getListas_sinAutenticacion_debeRetornar401() throws Exception {
         mockMvc.perform(get("/lists"))
                 .andExpect(status().isUnauthorized());
     }
+
+    // ==================== GET /lists/{listName} ====================
 
     @Test
     @WithMockUser
@@ -156,9 +192,9 @@ class ListaControllerTest {
     // ==================== DELETE /lists/{listName} ====================
 
     @Test
-    @WithMockUser
-    @DisplayName("DELETE /lists/{listName}: debe retornar 204 al eliminar correctamente")
-    void deleteLista_conNombreExistente_debeRetornar204() throws Exception {
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("DELETE /lists/{listName}: ADMIN debe poder eliminar → 204")
+    void deleteLista_comoAdmin_debeRetornar204() throws Exception {
         doNothing().when(listaService).eliminarLista("Mi Lista Rock");
 
         mockMvc.perform(delete("/lists/Mi Lista Rock"))
@@ -166,8 +202,16 @@ class ListaControllerTest {
     }
 
     @Test
-    @WithMockUser
-    @DisplayName("DELETE /lists/{listName}: debe retornar 404 si la lista no existe")
+    @WithMockUser(roles = "USER")
+    @DisplayName("DELETE /lists/{listName}: USER sin ADMIN debe retornar 403")
+    void deleteLista_comoUser_debeRetornar403() throws Exception {
+        mockMvc.perform(delete("/lists/Mi Lista Rock"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("DELETE /lists/{listName}: ADMIN debe retornar 404 si la lista no existe")
     void deleteLista_conNombreInexistente_debeRetornar404() throws Exception {
         doThrow(new ListaNotFoundException("NoExiste"))
                 .when(listaService).eliminarLista("NoExiste");
@@ -181,5 +225,27 @@ class ListaControllerTest {
     void deleteLista_sinAutenticacion_debeRetornar401() throws Exception {
         mockMvc.perform(delete("/lists/Mi Lista Rock"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    // ==================== Errores HTTP genéricos ====================
+
+    @Test
+    @WithMockUser
+    @DisplayName("POST /lists: JSON malformado debe retornar 400")
+    void postLista_conJsonMalformado_debeRetornar400() throws Exception {
+        mockMvc.perform(post("/lists")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{nombre: sin comillas}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("PUT /lists: método no permitido debe retornar 405")
+    void putListas_debeRetornar405() throws Exception {
+        mockMvc.perform(put("/lists")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(listaDTO)))
+                .andExpect(status().isMethodNotAllowed());
     }
 }
