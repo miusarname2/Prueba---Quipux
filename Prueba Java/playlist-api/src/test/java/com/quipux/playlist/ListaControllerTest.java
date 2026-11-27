@@ -105,6 +105,22 @@ class ListaControllerTest {
 
     @Test
     @WithMockUser
+    @DisplayName("POST /lists: debe retornar 400 cuando una canción no tiene título")
+    void postLista_conCancionSinTitulo_debeRetornar400() throws Exception {
+        ListaDTO listaConCancionInvalida = ListaDTO.builder()
+                .nombre("Lista válida")
+                .descripcion("Canción sin título")
+                .canciones(List.of(CancionDTO.builder().titulo("").artista("Artista").build()))
+                .build();
+
+        mockMvc.perform(post("/lists")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(listaConCancionInvalida)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser
     @DisplayName("POST /lists: debe retornar 400 cuando el nombre ya existe")
     void postLista_conNombreDuplicado_debeRetornar400() throws Exception {
         when(listaService.crearLista(any(ListaDTO.class)))
