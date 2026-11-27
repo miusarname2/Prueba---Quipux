@@ -11,17 +11,17 @@ Proyecto completo para la gestión de listas de reproducción, compuesto por:
 
 ### Requisitos
 - Java 17+
-- Maven 3.x (o usar el wrapper `mvnw`)
+- Maven 3.x (o usar el wrapper `mvnw` / `mvnw.cmd` incluido)
 
 ### Pasos
 
 ```bash
 cd playlist-api
 
-# Compilar y ejecutar
-mvn spring-boot:run
+# Compilar y ejecutar (perfil dev activa H2 console)
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
 # o con el wrapper:
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 La API queda disponible en **http://localhost:8080**
