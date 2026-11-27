@@ -86,7 +86,23 @@ El `application.properties` debe quedarse versionado en Git con estos placeholde
 
 ---
 
-### 🟡 Riesgo 3: `ddl-auto=create-drop` sin advertencia de contexto
+### 🔴 Riesgo 3: Secreto JWT hardcodeado en `application.properties`
+
+Aunque el prompt original pregunta por H2, en nuestro proyecto `app.jwt.secret` estaba hardcodeado directamente en `application.properties`:
+
+```properties
+app.jwt.secret=quipux-playlist-secret-key-2024-... # ← NUNCA en el repositorio base
+```
+
+**Problema:** Si el secreto se versiona en Git, cualquier persona con acceso al repositorio puede firmar tokens JWT arbitrarios (incluso con rol `ADMIN`).
+
+**Corrección:**
+- En `application.properties` (base): `app.jwt.secret=${JWT_SECRET}` sin fallback por defecto (obliga a inyectarlo por entorno/vault en producción).
+- En `application-dev.properties`: `app.jwt.secret=${JWT_SECRET:dev-only-jwt-secret-key-2026-not-for-production-use-256bit}` exclusivamente para arranque local.
+
+---
+
+### 🟡 Riesgo 4: `ddl-auto=create-drop` sin advertencia de contexto
 
 ```properties
 spring.jpa.hibernate.ddl-auto=create-drop
@@ -105,7 +121,7 @@ spring.jpa.hibernate.ddl-auto=validate
 
 ---
 
-### 🟡 Riesgo 4: Protección insuficiente de la consola H2 con Spring Security
+### 🟡 Riesgo 5: Protección insuficiente de la consola H2 con Spring Security
 
 La IA no menciona cómo interactúa la consola H2 con Spring Security. En proyectos con Spring Security configurado, hay dos trampas comunes:
 
@@ -158,7 +174,7 @@ spring.h2.console.settings.web-allow-others=false
 
 En nuestra implementación (`playlist-api`):
 
-1. ✅ **Perfiles Spring separados (`H2ConsoleSecurityConfig` + `application-dev.properties`):** `SecurityConfig` base ya **no** tiene `permitAll()` sobre `/h2-console/**` ni `frameOptions`. Esa regla vive exclusivamente en `H2ConsoleSecurityConfig` con `@Profile("dev")`. En `application.properties` base `spring.h2.console.enabled=false`.
+1. ✅ **Perfiles Spring separados (`spring.profiles.default=dev` + `H2ConsoleSecurityConfig` + `application-dev.properties`):** Para que el evaluador pueda arrancar localmente sin pasar flags (`mvn spring-boot:run`), `application.properties` define `spring.profiles.default=dev`. En producción basta activar `--spring.profiles.active=prod` para ignorar el default y aplicar `ddl-auto=validate`, `spring.h2.console.enabled=false` y `${JWT_SECRET}` obligatorio. `SecurityConfig` base ya **no** tiene `permitAll()` sobre `/h2-console/**` ni `frameOptions`; esa regla vive exclusivamente en `H2ConsoleSecurityConfig` con `@Profile("dev")`.
 2. ✅ **Placeholders para credenciales:** `${DB_USERNAME:sa}` y `${DB_PASSWORD:}` en `application.properties` — los valores reales se inyectan por entorno.
 3. ✅ **Secreto JWT sin fallback en base:** `app.jwt.secret=${JWT_SECRET}` en `application.properties` (sin secreto por defecto; falla si no se inyecta en producción). En `application-dev.properties` se usa `${JWT_SECRET:dev-only-...}` exclusivamente para entorno local.
 4. ✅ **`web-allow-others=false`** en `application-dev.properties` para bloquear acceso remoto a la consola H2.

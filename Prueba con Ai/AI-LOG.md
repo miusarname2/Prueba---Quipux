@@ -168,9 +168,10 @@ Yo seleccioné los 2 más impactantes y menos obvios para implementar.
 
 **Lo que la IA NO identificó (hallazgo propio):** no mencionó el riesgo de race
 condition entre `existsByNombre()` y `save()` en un contexto concurrente. Ese
-escenario no es testeable con Mockito básico pero sí es un punto de mejora real
-(necesitaría `@Transactional` con nivel de aislamiento adecuado o constraint
-único en BD, que sí tenemos via `@Column(unique = true)`).
+escenario no es testeable con Mockito básico pero sí requiere cobertura real:
+la columna tiene `@Column(unique = true)` y además añadí en `GlobalExceptionHandler`
+un manejador explícito para `DataIntegrityViolationException` que devuelve **`409 Conflict`**
+en lugar de propagar un `500 Internal Server Error`.
 
 ---
 
@@ -197,7 +198,10 @@ Ambos tests de casos borde están en:
 - `playlist-api/src/test/.../ListaServiceEdgeCasesTest.java` (ejecutable con Maven)
 - `Prueba con Ai/ejercicio-2/ListaServiceEdgeCasesTest.java` (copia de referencia)
 
-Adicionalmente, tras revisar la cobertura del controlador, amplié `ListaControllerTest` de 10 a **15 tests** (26 en total) cubriendo: verificación del header `Location` en `POST /lists`, `400` por nombre duplicado y JSON malformado, `403 Forbidden` cuando un usuario con rol `USER` intenta hacer `DELETE` (restringido a `ADMIN` con `@PreAuthorize`), y `405 Method Not Allowed`.
+Adicionalmente, tras revisar la cobertura del proyecto, amplié la suite hasta **38 tests**:
+- `ListaControllerTest` (16 tests): header `Location` en `POST /lists`, `400` por nombre duplicado, canción sin título (`@NotBlank` en `CancionDTO`) y JSON malformado, `403 Forbidden` cuando `USER` intenta `DELETE` (`@PreAuthorize`), y `405 Method Not Allowed`.
+- `PlaylistIntegrationTest` (2 tests E2E reales sin `@MockBean` contra H2 y JWT real): flujo completo `register` / `login` (`401` si falla) → `POST /lists` → `GET /lists` → `DELETE` (`403` como `USER`, `204` como `ADMIN`) → `404`.
+- `AuthServiceTest` (5 tests) y `JwtTokenProviderTest` (3 tests): ciclo de firma, validación y expiración de tokens JWT y reglas de registro/login.
 
 ---
 

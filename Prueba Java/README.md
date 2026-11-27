@@ -18,10 +18,12 @@ Proyecto completo para la gestión de listas de reproducción, compuesto por:
 ```bash
 cd playlist-api
 
-# Compilar y ejecutar (perfil dev activa H2 console)
-mvn spring-boot:run -Dspring-boot.run.profiles=dev
+# Compilar y ejecutar (arranca en perfil dev por defecto gracias a spring.profiles.default=dev)
+mvn spring-boot:run
 # o con el wrapper:
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+./mvnw spring-boot:run
+# En producción usar perfil explícito con variable JWT_SECRET obligatoria:
+# java -jar target/playlist-api-1.0.0.jar --spring.profiles.active=prod
 ```
 
 La API queda disponible en **http://localhost:8080**
@@ -118,10 +120,14 @@ cd playlist-api
 mvn test
 ```
 
-Cobertura (**26 tests en total**):
+Cobertura (**38 tests en total**):
 - `ListaServiceTest` → 9 tests (lógica de negocio)
-- `ListaControllerTest` → 15 tests (endpoints REST con MockMvc: CRUD, header `Location`, `400` duplicado/JSON malformado, `401`, `403` rol `USER` en `DELETE`, `405`)
+- `ListaControllerTest` → 16 tests (controlador REST con MockMvc: CRUD, header `Location`, `400` duplicado/canción sin título/JSON malformado, `401`, `403` rol `USER` en `DELETE`, `405`)
 - `ListaServiceEdgeCasesTest` → 2 tests de casos borde (nombre en blanco + `ArgumentCaptor` para múltiples canciones)
+- `AuthServiceTest` → 5 tests (login, credenciales inválidas, registro, duplicados username/email)
+- `JwtTokenProviderTest` → 3 tests (generación, validación, token manipulado y token expirado)
+- `PlaylistIntegrationTest` → 2 tests de integración End-to-End reales contra H2 y JWT real (sin `@MockBean`)
+- `DefaultProfileBootTest` → 1 test verificando arranque directo con `spring.profiles.default=dev`
 
 ---
 
@@ -167,11 +173,12 @@ npm run build
 
 ## 🔐 Seguridad
 
-- Autenticación mediante **JWT Bearer Token** (`app.jwt.secret=${JWT_SECRET}` sin secreto por defecto en `application.properties`)
+- Autenticación mediante **JWT Bearer Token** (`spring.profiles.default=dev` para arranque local directo; en `prod`, `app.jwt.secret=${JWT_SECRET}` sin secreto por defecto)
 - Autorización basada en roles: `DELETE /lists/{listName}` restringido a `ADMIN` mediante `@PreAuthorize("hasRole('ADMIN')")`
 - Todos los endpoints `/lists/**` requieren token válido (`401 Unauthorized` si falta)
 - Consola H2 y `DataInitializer` aislados al perfil `dev` (`H2ConsoleSecurityConfig` con `@Profile("dev")` y `web-allow-others=false`)
 - CORS configurado con orígenes explícitos (`app.cors.allowed-origins`), sin wildcard `*` con credenciales
+- **Almacenamiento del token en el frontend:** la SPA guarda el JWT en `localStorage` por simplicidad de la prueba técnica; para mitigar riesgo de XSS se escapan/renderizan de forma segura los textos dinámicos (`username`, alertas y errores). En un entorno productivo de alta sensibilidad se migraría a cookies `HttpOnly`, `Secure` y `SameSite`.
 
 ---
 
