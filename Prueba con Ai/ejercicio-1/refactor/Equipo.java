@@ -1,12 +1,16 @@
 package com.quipux.equipo;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
  * Representa un equipo de fútbol.
  * Encapsula nombre, estadio, títulos y las dos listas de jugadores.
  * Responsabilidad única: ser el modelo de dominio del equipo.
+ *
+ * Los getters de listas devuelven vistas inmutables para proteger
+ * el estado interno — la mutación solo es posible vía agregarTitular/agregarSuplente.
  */
 public class Equipo {
 
@@ -35,8 +39,8 @@ public class Equipo {
     public String getNombre() { return nombre; }
     public String getEstadio() { return estadio; }
     public int getTitulos() { return titulos; }
-    public List<Jugador> getTitulares() { return titulares; }
-    public List<Jugador> getSuplentes() { return suplentes; }
+    public List<Jugador> getTitulares() { return Collections.unmodifiableList(titulares); }
+    public List<Jugador> getSuplentes() { return Collections.unmodifiableList(suplentes); }
 
     public int getTotalJugadores() {
         return titulares.size() + suplentes.size();
