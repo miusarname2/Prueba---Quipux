@@ -198,8 +198,8 @@ Ambos tests de casos borde están en:
 - `playlist-api/src/test/.../ListaServiceEdgeCasesTest.java` (ejecutable con Maven)
 - `Prueba con Ai/ejercicio-2/ListaServiceEdgeCasesTest.java` (copia de referencia)
 
-Adicionalmente, tras revisar la cobertura del proyecto, amplié la suite hasta **38 tests**:
-- `ListaControllerTest` (16 tests): header `Location` en `POST /lists`, `400` por nombre duplicado, canción sin título (`@NotBlank` en `CancionDTO`) y JSON malformado, `403 Forbidden` cuando `USER` intenta `DELETE` (`@PreAuthorize`), y `405 Method Not Allowed`.
+Adicionalmente, tras revisar la cobertura del proyecto, amplié la suite hasta **39 tests**:
+- `ListaControllerTest` (17 tests): header `Location` en `POST /lists`, `400` por nombre duplicado, canción sin título (`@NotBlank` en `CancionDTO`) y JSON malformado, `403 Forbidden` cuando `USER` intenta `DELETE` (`@PreAuthorize`), `405 Method Not Allowed` y `409 Conflict` ante colisión concurrente de integridad en BD.
 - `PlaylistIntegrationTest` (2 tests E2E reales sin `@MockBean` contra H2 y JWT real): flujo completo `register` / `login` (`401` si falla) → `POST /lists` → `GET /lists` → `DELETE` (`403` como `USER`, `204` como `ADMIN`) → `404`.
 - `AuthServiceTest` (5 tests) y `JwtTokenProviderTest` (3 tests): ciclo de firma, validación y expiración de tokens JWT y reglas de registro/login.
 

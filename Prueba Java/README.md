@@ -47,7 +47,7 @@ La API queda disponible en **http://localhost:8080**
 ### Listas de Reproducción (requieren token JWT)
 | Método | URI | Rol requerido | Código exitoso | Error |
 |--------|-----|---------------|---------------|-------|
-| `POST` | `/lists` | `USER` / `ADMIN` | `201 Created` (+ header `Location`) | `400` si nombre inválido o duplicado |
+| `POST` | `/lists` | `USER` / `ADMIN` | `201 Created` (+ header `Location`) | `400` si nombre inválido o duplicado; `409` en colisión concurrente |
 | `GET` | `/lists` | `USER` / `ADMIN` | `200 OK` | — |
 | `GET` | `/lists/{listName}` | `USER` / `ADMIN` | `200 OK` | `404` si no existe |
 | `DELETE` | `/lists/{listName}` | **`ADMIN`** (`@PreAuthorize`) | `204 No Content` | `403` si rol `USER`, `404` si no existe |
@@ -120,14 +120,16 @@ cd playlist-api
 mvn test
 ```
 
-Cobertura (**38 tests en total**):
+Cobertura (**39 tests en total**):
 - `ListaServiceTest` → 9 tests (lógica de negocio)
-- `ListaControllerTest` → 16 tests (controlador REST con MockMvc: CRUD, header `Location`, `400` duplicado/canción sin título/JSON malformado, `401`, `403` rol `USER` en `DELETE`, `405`)
+- `ListaControllerTest` → 17 tests (controlador REST con MockMvc: CRUD, header `Location`, `400` duplicado/canción sin título/JSON malformado, `401`, `403` rol `USER` en `DELETE`, `405`, `409` colisión concurrente BD)
 - `ListaServiceEdgeCasesTest` → 2 tests de casos borde (nombre en blanco + `ArgumentCaptor` para múltiples canciones)
 - `AuthServiceTest` → 5 tests (login, credenciales inválidas, registro, duplicados username/email)
 - `JwtTokenProviderTest` → 3 tests (generación, validación, token manipulado y token expirado)
 - `PlaylistIntegrationTest` → 2 tests de integración End-to-End reales contra H2 y JWT real (sin `@MockBean`)
 - `DefaultProfileBootTest` → 1 test verificando arranque directo con `spring.profiles.default=dev`
+
+> **Nota HTTP `400` vs `409` en `POST /lists`:** un duplicado secuencial retorna `400 Bad Request` según el contrato del enunciado (`existsByNombre`), mientras que `409 Conflict` cubre la condición de carrera si dos peticiones simultáneas colisionan contra el constraint `unique` en BD.
 
 ---
 
