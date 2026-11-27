@@ -94,10 +94,9 @@ También acepté que `Jugador` fuera inmutable (sin setters). Un jugador en este
 contexto no tiene atributos que cambien una vez creado, así que la inmutabilidad
 es la decisión correcta por defecto.
 
-**Lo que corregí yo mismo:** la IA devolvía las listas internas mutables
-(`return titulares;`). Lo cambié a `Collections.unmodifiableList(titulares)` para
-que el encapsulamiento sea real — sin eso, cualquiera podría hacer
-`equipo.getTitulares().clear()` y romper el estado interno.
+**Lo que corregí yo mismo:**
+- La IA devolvía las listas internas mutables (`return titulares;`). Lo cambié a `Collections.unmodifiableList(titulares)` para que el encapsulamiento sea real — sin eso, cualquiera podría hacer `equipo.getTitulares().clear()` y romper el estado interno.
+- **Bug detectado en el código original del PDF (`"LuisDefensa"`):** El enunciado original tenía `"LuisDefensa"` sin guion separador en `titulares`, lo que hacía que `titulares[i].split("-")` lanzara `ArrayIndexOutOfBoundsException` tras imprimir los dos primeros titulares. En `Equipo_original.java` se conservó el bug fiel al PDF (documentado en cabecera), y el refactor lo corrige de raíz al eliminar el parsing de Strings mediante objetos `Jugador(nombre, posicion)` — manteniendo el comportamiento observable esperado para datos válidos sin crashear.
 
 ---
 
@@ -194,9 +193,11 @@ para verificar que la entidad que **llega** al repositorio ya contiene las 3
 canciones correctamente mapeadas desde los DTOs — no solo el retorno. Esto
 distingue bugs en el mapper de entrada del mapper de salida.
 
-Ambos tests están en:
+Ambos tests de casos borde están en:
 - `playlist-api/src/test/.../ListaServiceEdgeCasesTest.java` (ejecutable con Maven)
 - `Prueba con Ai/ejercicio-2/ListaServiceEdgeCasesTest.java` (copia de referencia)
+
+Adicionalmente, tras revisar la cobertura del controlador, amplié `ListaControllerTest` de 10 a **15 tests** (26 en total) cubriendo: verificación del header `Location` en `POST /lists`, `400` por nombre duplicado y JSON malformado, `403 Forbidden` cuando un usuario con rol `USER` intenta hacer `DELETE` (restringido a `ADMIN` con `@PreAuthorize`), y `405 Method Not Allowed`.
 
 ---
 
@@ -290,16 +291,21 @@ para evitar acceso desde hosts remotos.
 
 Estos cambios ya están aplicados en el proyecto:
 
-1. **Perfiles Spring separados:** Creé `application-dev.properties` donde vive
-   la configuración de H2 y su consola. El `application.properties` base tiene
-   H2 deshabilitada por defecto.
+1. **Perfiles Spring separados (`H2ConsoleSecurityConfig` + `application-dev.properties`):**
+   `SecurityConfig` base ya no tiene `permitAll()` sobre `/h2-console/**`. Esa regla vive
+   exclusivamente en `H2ConsoleSecurityConfig` con `@Profile("dev")`, y `application.properties`
+   mantiene `spring.h2.console.enabled=false`.
 2. **Placeholders para credenciales:** `${DB_USERNAME:sa}` y `${DB_PASSWORD:}`
    en el properties base.
-3. **Secreto JWT parametrizado:** `app.jwt.secret=${JWT_SECRET:dev-only-secret-do-not-use-in-production}`
-   — en producción se inyecta desde variable de entorno o vault.
-4. **`web-allow-others=false`** en `application-dev.properties` para bloquear
-   acceso remoto a la consola H2.
-5. **Reconocimiento explícito:** H2 no es un motor para producción. En un entorno
+3. **Secreto JWT sin fallback en base:** `app.jwt.secret=${JWT_SECRET}` en `application.properties`
+   (obliga a inyectarlo por entorno en producción). En `application-dev.properties` se usa
+   `${JWT_SECRET:dev-only-...}` exclusivamente para desarrollo local.
+4. **`web-allow-others=false`** en `application-dev.properties` para bloquear acceso remoto a la consola H2.
+5. **`DataInitializer` aislado y sin contraseñas en logs:** anotado con `@Profile({"dev", "test"})`
+   y sin imprimir credenciales en texto plano.
+6. **CORS explícito y control de acceso:** orígenes configurables (`app.cors.allowed-origins`,
+   sin wildcard `*` con credenciales) y `@PreAuthorize("hasRole('ADMIN')")` en `DELETE /lists/{listName}`.
+7. **Reconocimiento explícito:** H2 no es un motor para producción. En un entorno
    real se usaría PostgreSQL, MySQL u otro motor ACID de propósito general.
 
 El análisis completo con ejemplos de código está en: `ejercicio-3/analisis-seguridad.md`
@@ -353,7 +359,8 @@ en la práctica.
 | Tests adicionales (selección de escenarios) | ~20% | ~80% |
 | Tests adicionales (código + ArgumentCaptor) | ~30% | ~70% |
 | Análisis de seguridad H2 | 10% (prompt base) | 90% (análisis crítico) |
+| Endurecimiento posterior (`@PreAuthorize`, `GlobalExceptionHandler`, `H2ConsoleSecurityConfig`, CORS, Postman) | ~30% (apoyo en implementación) | ~70% (revisión de código y decisiones) |
 | AI-LOG.md | 0% | 100% |
 
 **Estimación global:** ~35% asistido por IA en generación de código;
-~65% criterio, selección, corrección y escritura manual.
+~65% criterio, selección, corrección y revisión manual (incluyendo el trabajo posterior de endurecimiento de seguridad, autorización y ampliación de tests, que fue guiado por revisión manual y asistido con IA).

@@ -156,15 +156,17 @@ spring.h2.console.settings.web-allow-others=false
 
 ## Decisiones tomadas en este proyecto (implementadas)
 
-En nuestra implementación (`playlist-api/src/main/resources/`):
+En nuestra implementación (`playlist-api`):
 
-1. ✅ **Perfiles Spring separados:** `application.properties` base tiene `spring.h2.console.enabled=false` por defecto. `application-dev.properties` activa H2 y su consola solo en desarrollo (`--spring.profiles.active=dev`)
-2. ✅ **Placeholders para credenciales:** `${DB_USERNAME:sa}` y `${DB_PASSWORD:}` en el properties base — valores reales se inyectan por entorno
-3. ✅ **Secreto JWT parametrizado:** `app.jwt.secret=${JWT_SECRET:dev-only-secret-do-not-use-in-production}` — en producción se inyecta desde variable de entorno o vault
-4. ✅ **`web-allow-others=false`** en `application-dev.properties` para bloquear acceso remoto a la consola H2
-5. ✅ `ddl-auto=create-drop` apropiado para H2 in-memory en desarrollo; en producción se usaría `validate` con Flyway/Liquibase
-6. ✅ `JwtAuthenticationEntryPoint` personalizado para retornar 401 correcto
-7. ✅ Reconocimiento explícito: H2 no es un motor para producción — en un entorno real se usaría PostgreSQL, MySQL u otro motor ACID de propósito general
+1. ✅ **Perfiles Spring separados (`H2ConsoleSecurityConfig` + `application-dev.properties`):** `SecurityConfig` base ya **no** tiene `permitAll()` sobre `/h2-console/**` ni `frameOptions`. Esa regla vive exclusivamente en `H2ConsoleSecurityConfig` con `@Profile("dev")`. En `application.properties` base `spring.h2.console.enabled=false`.
+2. ✅ **Placeholders para credenciales:** `${DB_USERNAME:sa}` y `${DB_PASSWORD:}` en `application.properties` — los valores reales se inyectan por entorno.
+3. ✅ **Secreto JWT sin fallback en base:** `app.jwt.secret=${JWT_SECRET}` en `application.properties` (sin secreto por defecto; falla si no se inyecta en producción). En `application-dev.properties` se usa `${JWT_SECRET:dev-only-...}` exclusivamente para entorno local.
+4. ✅ **`web-allow-others=false`** en `application-dev.properties` para bloquear acceso remoto a la consola H2.
+5. ✅ **`DataInitializer` restringido y sin contraseñas en logs:** anotado con `@Profile({"dev", "test"})` para no crear usuarios por defecto en producción, y eliminados los `log.info` que imprimían contraseñas en texto plano.
+6. ✅ **CORS sin wildcard con credenciales:** `SecurityConfig` usa orígenes explícitos vía `${app.cors.allowed-origins:http://localhost:4200,http://localhost:5173}` (y se eliminó `@CrossOrigin(origins = "*")` de los controladores).
+7. ✅ **`ddl-auto=validate` en base / `create-drop` en dev:** `application.properties` usa `validate` y `show-sql=false`; `application-dev.properties` activa `create-drop`.
+8. ✅ **Control de acceso y errores HTTP:** `@PreAuthorize("hasRole('ADMIN')")` en `DELETE /lists/{listName}`, `JwtAuthenticationEntryPoint` para `401` y `GlobalExceptionHandler` con `403`, `400`, `404`, `405` y `500` genérico sin filtrar `ex.getMessage()`.
+9. ✅ Reconocimiento explícito: H2 no es un motor para producción — en un entorno real se usaría PostgreSQL, MySQL u otro motor ACID de propósito general.
 
 El proyecto actual es un ejercicio de prueba técnica con H2 in-memory, no un despliegue productivo. Las correcciones de seguridad identificadas en este análisis ya fueron implementadas en la configuración del proyecto (perfiles Spring, placeholders, JWT parametrizado).
 
