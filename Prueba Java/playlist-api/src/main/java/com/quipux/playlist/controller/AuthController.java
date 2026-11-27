@@ -4,6 +4,7 @@ import com.quipux.playlist.dto.AuthRequestDTO;
 import com.quipux.playlist.dto.AuthResponseDTO;
 import com.quipux.playlist.dto.RegisterRequestDTO;
 import com.quipux.playlist.service.AuthService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,7 +32,7 @@ public class AuthController {
      * POST /api/auth/register
      */
     @PostMapping("/register")
-    public ResponseEntity<String> register(@RequestBody RegisterRequestDTO request) {
+    public ResponseEntity<String> register(@Valid @RequestBody RegisterRequestDTO request) {
         String mensaje = authService.registrar(request);
         return ResponseEntity.ok(mensaje);
     }
