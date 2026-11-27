@@ -5,6 +5,7 @@ import com.quipux.playlist.service.ListaService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -60,6 +61,7 @@ public class ListaController {
      * DELETE /lists/{listName}
      */
     @DeleteMapping("/{listName}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> eliminarLista(@PathVariable String listName) {
         listaService.eliminarLista(listName);
         return ResponseEntity.noContent().build();
