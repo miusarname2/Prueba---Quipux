@@ -18,7 +18,7 @@ export function renderPlaylists(container: HTMLElement): void {
           <h1 class="app-title">Playlist Manager</h1>
         </div>
         <div class="header-right">
-          <span class="username-badge">👤 ${AuthService.getUsername()}</span>
+          <span class="username-badge">👤 ${escapeHtml(AuthService.getUsername() || '')}</span>
           <button class="btn btn-secondary btn-sm" id="logout-btn">Cerrar sesión</button>
         </div>
       </header>
@@ -196,7 +196,7 @@ async function loadPlaylists(container: HTMLElement): Promise<void> {
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Error al cargar listas';
-    listContainer.innerHTML = `<div class="alert alert-error">${msg}</div>`;
+    listContainer.innerHTML = `<div class="alert alert-error">${escapeHtml(msg)}</div>`;
   }
 }
 
@@ -219,7 +219,11 @@ function renderPlaylistCard(lista: Lista): string {
 
 function showAlert(msg: string, type: 'success' | 'error'): void {
   const alertContainer = document.getElementById('alert-container')!;
-  alertContainer.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+  alertContainer.innerHTML = '';
+  const div = document.createElement('div');
+  div.className = `alert alert-${type}`;
+  div.textContent = msg;
+  alertContainer.appendChild(div);
   setTimeout(() => { alertContainer.innerHTML = ''; }, 4000);
 }
 

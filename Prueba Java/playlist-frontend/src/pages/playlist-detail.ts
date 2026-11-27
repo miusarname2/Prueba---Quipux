@@ -81,7 +81,7 @@ async function loadDetail(nombre: string): Promise<void> {
     `;
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Error al cargar la lista';
-    detailContainer.innerHTML = `<div class="alert alert-error">${msg}</div>`;
+    detailContainer.innerHTML = `<div class="alert alert-error">${escapeHtml(msg)}</div>`;
   }
 }
 
