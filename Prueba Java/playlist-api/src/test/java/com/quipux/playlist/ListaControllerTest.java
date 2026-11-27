@@ -6,6 +6,7 @@ import com.quipux.playlist.dto.ListaDTO;
 import com.quipux.playlist.exception.ListaAlreadyExistsException;
 import com.quipux.playlist.exception.ListaNotFoundException;
 import com.quipux.playlist.service.ListaService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -131,6 +132,22 @@ class ListaControllerTest {
                 .content(objectMapper.writeValueAsString(listaDTO)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("POST /lists: debe retornar 409 cuando ocurre colisión concurrente de integridad en BD")
+    void postLista_conColisionConcurrenteBD_debeRetornar409() throws Exception {
+        when(listaService.crearLista(any(ListaDTO.class)))
+                .thenThrow(new DataIntegrityViolationException("Unique index or primary key violation"));
+
+        mockMvc.perform(post("/lists")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(listaDTO)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value(
+                        org.hamcrest.Matchers.containsString("Conflicto de unicidad")));
     }
 
     @Test

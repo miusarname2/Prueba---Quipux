@@ -80,14 +80,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 
-    // ── 409: conflicto de integridad / unicidad (ej: condición de carrera concurrente) ──
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(
             DataIntegrityViolationException ex, HttpServletRequest request) {
+        String causeMsg = ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : "";
+        String lower = causeMsg != null ? causeMsg.toLowerCase() : "";
+        String message = (lower.contains("unique") || lower.contains("duplicate") || lower.contains("23505"))
+                ? "Conflicto de unicidad: ya existe un registro con ese identificador"
+                : "Violación de restricción de integridad en la base de datos";
+
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.CONFLICT.value(),
                 "Conflict",
-                "Ya existe un registro con ese identificador único",
+                message,
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
