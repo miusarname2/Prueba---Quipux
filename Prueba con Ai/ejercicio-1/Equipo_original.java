@@ -13,7 +13,8 @@
 
 import java.util.*;
 
-public class Equipo {
+// Se omite 'public' en la clase para que compile directamente con javac Equipo_original.java
+class Equipo {
     public static void main(String[] args) {
         String nombre = "Equipo A";
         String estadio = "Estadio Central";
